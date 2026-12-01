@@ -33,7 +33,18 @@ Link do site, último commit publicado (`git rev-parse --short HEAD` em main), U
 o que verificaste (saída do curl) e o que ficou por fazer.
 
 ## Handoff (estado actual)
-- **Fichas Willow** = gerador de fichas de trabalho de Computing (7.º–9.º ano, Willow International): site estático em `index.html` + `js/` + `css/`, banco de perguntas em `data/` (JSON por ano/tópico, `data/index.json` é o manifesto). Interface em inglês.
+- **Fichas Willow** = gerador de fichas de trabalho de Computing (7.º–9.º ano, Willow International): site estático em `index.html` + `js/` + `css/`, banco de perguntas em `data/` (JSON por ano/tópico, `data/index.json` é o manifesto). **Interface em português (Moçambique) por omissão**, com botão PT/EN (escolha guardada em `localStorage`); textos em `js/i18n.js`. A ficha impressa/chave de respostas e o banco de perguntas continuam em inglês (de propósito).
 - Testes: `npm test` (valida o banco com `tests/validate-bank.js` e a lógica com `tests/generator.test.js`; sem dependências). Correr antes de cada PR.
 - Para acrescentar perguntas/tópicos: ver «Adding questions» no `README.md`. Ramos `claude/...` → PR; o merge em `main` publica em fichas-willow.danielpro.dev (só o Daniel faz merge).
 
+## Estado / Próximos passos
+**Estado (ramo `claude/pt-mz-ui`, PR por rever pelo Daniel):**
+- `<html lang="pt-MZ">` e título/descrição em português; o JS ajusta `lang`, título e meta conforme o idioma escolhido (PT por omissão, EN opcional).
+- Novo `js/i18n.js` (dicionários `pt`/`en`, `t()`); `index.html` usa `data-i18n*`. Nomes dos temas traduzidos por `id` no seletor; a ficha impressa mantém o título inglês do banco.
+- `js/generator.js`: só acrescentado `noteInfo` (versão estruturada de `notes`) para traduzir avisos; lógica, sementes e chave de respostas inalteradas. A renderização da ficha do aluno continua sem respostas (testado em `tests/i18n.test.js`).
+- `npm test` inclui `tests/i18n.test.js` (chaves PT/EN iguais, `lang` não fixo em `en`, strings PT presentes, ficha sem respostas).
+
+**Próximos passos (sugestões, nada feito):**
+1. Decidir se a ficha impressa e a chave devem também ter versão em português (exige banco de perguntas PT; hoje só a interface é traduzida).
+2. Rever termos (ex.: «7.º ano» vs «7.ª classe», «pontos», «ligação» vs «link») com o Daniel.
+3. Possível problema antigo (não alterado): com dificuldade ≠ «Mista», os valores por omissão podem exceder o máximo disponível e a validação nativa do formulário bloqueia «Gerar ficha» até se baixarem os números.

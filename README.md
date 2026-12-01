@@ -3,6 +3,8 @@
 Static site (HTML/CSS/JS – no build step, no server code, no external calls) that builds printable **A4 Computing worksheets and a separate answer key** for Willow International lower secondary (Grades 7, 8, 9). Published at **https://fichas-willow.danielpro.dev**.
 
 ## Using it
+The interface opens in **Portuguese (Mozambique)**; the **PT / EN** buttons in the top bar switch language (choice saved in the browser). Only the interface is translated: the printed worksheet, the answer key and the question bank stay in English. UI strings live in `js/i18n.js`.
+
 1. Choose **grade**, **topic** (or *All topics*), **difficulty** (mixed / easy / medium / hard) and how many questions of each type: multiple choice, true/false, fill in the blank, short answer, matching.
 2. Press **Generate worksheet**. The *Worksheet* tab has the school header with Name / Class / Date / Score fields; the *Answer key* tab has the teacher copy.
 3. **Print / Save as PDF** uses the browser print dialog (choose *Save as PDF* as the destination). *Print both* prints the worksheet followed by the key on its own page.
@@ -21,11 +23,13 @@ npm test                        # no dependencies: node tests/validate-bank.js &
 index.html, css/style.css       UI and A4 print styles
 js/generator.js                 seeded selection/shuffling (pure logic, also tested in Node)
 js/app.js                       browser UI
+js/i18n.js                      UI strings (pt-MZ default, en) – also tested in Node
 data/index.json                 manifest: grades → topics → files
 data/grade{7,8,9}/<topic>.json  the question bank
 data/schema.json                reference JSON Schema for a topic file
 tests/validate-bank.js          schema + consistency check of the whole bank
 tests/generator.test.js         tests for seeding, counts, answer-key correctness
+tests/i18n.test.js              UI language checks (pt default, key parity, no answers on the student sheet)
 ```
 
 ## Adding questions

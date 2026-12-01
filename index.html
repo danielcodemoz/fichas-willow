@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="en">
+<html lang="pt-MZ">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Willow Worksheet Generator – Computing Grades 7–9</title>
-<meta name="description" content="Build printable A4 Computing worksheets and answer keys for Willow International lower secondary classes (Grades 7, 8 and 9).">
+<title>Gerador de Fichas Willow – Computação, 7.º–9.º ano</title>
+<meta name="description" content="Crie fichas de trabalho de Computação em A4, prontas a imprimir, com chave de respostas separada, para as turmas do ensino secundário (7.º, 8.º e 9.º anos) da Willow International.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b4ea2'/%3E%3Cpath d='M18 14h28v6H24v10h18v6H24v14h-6z' fill='%23fff'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="css/style.css">
 </head>
@@ -14,96 +14,100 @@
     <div class="brand">
       <span class="logo" aria-hidden="true">W</span>
       <div>
-        <h1>Willow Worksheet Generator</h1>
-        <p>Computing · Lower Secondary · Grades 7–9</p>
+        <h1 data-i18n="brand.title">Gerador de Fichas Willow</h1>
+        <p data-i18n="brand.sub">Computação · Ensino secundário · 7.º–9.º ano</p>
       </div>
+    </div>
+    <div class="lang-switch" role="group" data-i18n-aria-label="lang.label" aria-label="Idioma da interface">
+      <button type="button" class="lang-btn" data-lang="pt" lang="pt" aria-pressed="true">PT</button>
+      <button type="button" class="lang-btn" data-lang="en" lang="en" aria-pressed="false">EN</button>
     </div>
   </div>
 </header>
 
 <main class="layout">
   <section class="panel" aria-labelledby="controls-title">
-    <h2 id="controls-title">Build a worksheet</h2>
+    <h2 id="controls-title" data-i18n="controls.title">Criar uma ficha</h2>
     <form id="controls" autocomplete="off">
 
       <fieldset>
-        <legend>Grade</legend>
-        <div class="seg" id="grade-seg" role="radiogroup" aria-label="Grade">
-          <label><input type="radio" name="grade" value="7" checked><span>Grade 7</span></label>
-          <label><input type="radio" name="grade" value="8"><span>Grade 8</span></label>
-          <label><input type="radio" name="grade" value="9"><span>Grade 9</span></label>
+        <legend data-i18n="grade.legend">Ano</legend>
+        <div class="seg" id="grade-seg" role="radiogroup" data-i18n-aria-label="grade.legend" aria-label="Ano">
+          <label><input type="radio" name="grade" value="7" checked><span data-i18n="grade.7">7.º ano</span></label>
+          <label><input type="radio" name="grade" value="8"><span data-i18n="grade.8">8.º ano</span></label>
+          <label><input type="radio" name="grade" value="9"><span data-i18n="grade.9">9.º ano</span></label>
         </div>
       </fieldset>
 
       <div class="field">
-        <label for="topic">Topic</label>
+        <label for="topic" data-i18n="topic.label">Tema</label>
         <select id="topic" name="topic"></select>
       </div>
 
       <fieldset>
-        <legend>Difficulty</legend>
-        <div class="seg" role="radiogroup" aria-label="Difficulty">
-          <label><input type="radio" name="difficulty" value="mixed" checked><span>Mixed</span></label>
-          <label><input type="radio" name="difficulty" value="easy"><span>Easy</span></label>
-          <label><input type="radio" name="difficulty" value="medium"><span>Medium</span></label>
-          <label><input type="radio" name="difficulty" value="hard"><span>Hard</span></label>
+        <legend data-i18n="diff.legend">Dificuldade</legend>
+        <div class="seg" role="radiogroup" data-i18n-aria-label="diff.legend" aria-label="Dificuldade">
+          <label><input type="radio" name="difficulty" value="mixed" checked><span data-i18n="diff.mixed">Mista</span></label>
+          <label><input type="radio" name="difficulty" value="easy"><span data-i18n="diff.easy">Fácil</span></label>
+          <label><input type="radio" name="difficulty" value="medium"><span data-i18n="diff.medium">Média</span></label>
+          <label><input type="radio" name="difficulty" value="hard"><span data-i18n="diff.hard">Difícil</span></label>
         </div>
       </fieldset>
 
       <fieldset>
-        <legend>Questions <span class="muted">(how many of each type)</span></legend>
+        <legend><span data-i18n="questions.legend">Perguntas</span> <span class="muted" data-i18n="questions.hint">(quantas de cada tipo)</span></legend>
         <div id="counts" class="counts"></div>
         <p class="total-line" id="total-line" aria-live="polite"></p>
       </fieldset>
 
       <fieldset>
-        <legend>Worksheet details</legend>
+        <legend data-i18n="details.legend">Dados da ficha</legend>
         <div class="field">
-          <label for="school">School name</label>
+          <label for="school" data-i18n="school.label">Nome da escola</label>
           <input type="text" id="school" value="Willow International" maxlength="60">
         </div>
         <div class="field">
-          <label for="title">Title <span class="muted">(blank = automatic)</span></label>
-          <input type="text" id="title" placeholder="e.g. Unit 1 quiz" maxlength="80">
+          <label for="title"><span data-i18n="title.label">Título</span> <span class="muted" data-i18n="title.hint">(vazio = automático)</span></label>
+          <input type="text" id="title" data-i18n-placeholder="title.placeholder" placeholder="ex.: Teste da Unidade 1" maxlength="80">
         </div>
-        <label class="check"><input type="checkbox" id="opt-marks" checked> Show marks for each question</label>
-        <label class="check"><input type="checkbox" id="opt-wordbank"> Word bank for fill-in-the-blank</label>
-        <label class="check"><input type="checkbox" id="opt-seed" checked> Print the seed on the worksheet</label>
+        <label class="check"><input type="checkbox" id="opt-marks" checked> <span data-i18n="opt.marks">Mostrar os pontos de cada pergunta</span></label>
+        <label class="check"><input type="checkbox" id="opt-wordbank"> <span data-i18n="opt.wordbank">Banco de palavras para preencher espaços</span></label>
+        <label class="check"><input type="checkbox" id="opt-seed" checked> <span data-i18n="opt.seed">Imprimir a semente na ficha</span></label>
       </fieldset>
 
       <div class="field">
-        <label for="seed">Seed <span class="muted">(same seed + same settings = same worksheet)</span></label>
+        <label for="seed"><span data-i18n="seed.label">Semente</span> <span class="muted" data-i18n="seed.hint">(mesma semente + mesmas opções = mesma ficha)</span></label>
         <div class="seed-row">
           <input type="text" id="seed" maxlength="16" spellcheck="false" autocapitalize="characters">
-          <button type="button" id="btn-reseed" class="btn ghost" title="New random seed">New seed</button>
+          <button type="button" id="btn-reseed" class="btn ghost" data-i18n-title="seed.new.title" title="Gerar uma nova semente aleatória" data-i18n="seed.new">Nova semente</button>
         </div>
       </div>
 
       <div class="actions">
-        <button type="submit" class="btn primary" id="btn-generate">Generate worksheet</button>
+        <button type="submit" class="btn primary" id="btn-generate" data-i18n="generate">Gerar ficha</button>
       </div>
     </form>
   </section>
 
   <section class="output" aria-labelledby="output-title">
     <div class="output-bar">
-      <h2 id="output-title" class="sr-only">Worksheet preview</h2>
-      <div class="tabs" role="tablist" aria-label="Preview">
-        <button role="tab" id="tab-sheet" aria-selected="true" aria-controls="sheet" class="tab">Worksheet</button>
-        <button role="tab" id="tab-key" aria-selected="false" aria-controls="key" class="tab">Answer key</button>
+      <h2 id="output-title" class="sr-only" data-i18n="preview.title">Pré-visualização da ficha</h2>
+      <div class="tabs" role="tablist" data-i18n-aria-label="preview.aria" aria-label="Pré-visualização">
+        <button role="tab" id="tab-sheet" aria-selected="true" aria-controls="sheet" class="tab" data-i18n="tab.sheet">Ficha</button>
+        <button role="tab" id="tab-key" aria-selected="false" aria-controls="key" class="tab" data-i18n="tab.key">Chave de respostas</button>
       </div>
       <div class="out-actions">
-        <button type="button" class="btn" id="btn-print" disabled>Print / Save as PDF</button>
-        <button type="button" class="btn ghost" id="btn-print-both" disabled title="Worksheet followed by the answer key">Print both</button>
-        <button type="button" class="btn ghost" id="btn-link" disabled title="Copy a link that rebuilds this exact worksheet">Copy link</button>
+        <button type="button" class="btn" id="btn-print" disabled data-i18n="print">Imprimir / Guardar como PDF</button>
+        <button type="button" class="btn ghost" id="btn-print-both" disabled data-i18n-title="print.both.title" title="A ficha seguida da chave de respostas" data-i18n="print.both">Imprimir ambas</button>
+        <button type="button" class="btn ghost" id="btn-link" disabled data-i18n-title="link.title" title="Copiar uma ligação que reconstrói exactamente esta ficha" data-i18n="link">Copiar ligação</button>
       </div>
     </div>
     <p id="status" class="status" role="status" aria-live="polite"></p>
     <div id="notes" class="notes" hidden></div>
 
     <div id="empty" class="empty">
-      <p><strong>Pick a grade and topic, then press “Generate worksheet”.</strong></p>
-      <p>Your worksheet and a separate answer key appear here, ready to print on A4. In the print window choose <em>Save as PDF</em> to keep a digital copy.</p>
+      <p><strong data-i18n="empty.1">Escolha o ano e o tema e carregue em «Gerar ficha».</strong></p>
+      <p data-i18n="empty.2">A ficha e uma chave de respostas separada aparecem aqui, prontas a imprimir em A4. Na janela de impressão escolha «Guardar como PDF» para ficar com uma cópia digital.</p>
     </div>
 
     <article id="sheet" class="paper" role="tabpanel" aria-labelledby="tab-sheet" hidden></article>
@@ -112,10 +116,11 @@
 </main>
 
 <footer class="foot">
-  Willow International · Computing worksheet generator · Question bank is stored in the <code>data/</code> folder.
+  <span data-i18n="foot.a">Willow International · Gerador de fichas de Computação · O banco de perguntas está na pasta</span> <code>data/</code><span data-i18n="foot.b">.</span>
 </footer>
 
-<noscript><p class="noscript">This tool needs JavaScript to build worksheets.</p></noscript>
+<noscript><p class="noscript">Esta ferramenta precisa de JavaScript para criar fichas. · This tool needs JavaScript to build worksheets.</p></noscript>
+<script src="js/i18n.js"></script>
 <script src="js/generator.js"></script>
 <script src="js/app.js"></script>
 </body>
