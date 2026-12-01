@@ -99,6 +99,7 @@
     var difficulty = opts.difficulty || "mixed";
     var counts = opts.counts || {};
     var notes = [];
+    var noteInfo = []; // structured twin of `notes`, so the UI can translate them
     var sorted = pool.slice().sort(function (a, b) { return a.id < b.id ? -1 : a.id > b.id ? 1 : 0; });
     var number = 0, totalMarks = 0;
     var sections = [];
@@ -107,7 +108,7 @@
       var want = Math.max(0, Math.floor(Number(counts[t.id]) || 0));
       if (!want) return;
       var ofType = sorted.filter(function (q) { return q.type === t.id; });
-      if (!ofType.length) { notes.push("No " + t.label.toLowerCase() + " questions available for this selection."); return; }
+      if (!ofType.length) { notes.push("No " + t.label.toLowerCase() + " questions available for this selection."); noteInfo.push({ kind: "none", type: t.id }); return; }
       var rng = rngFor(seed, "pick:" + t.id);
       var chosen;
       var f = filterByDifficulty(ofType, difficulty, want);
@@ -121,8 +122,10 @@
         });
         chosen = exact.concat(rest).slice(0, want);
         notes.push("Only " + f.exactCount + " " + difficulty + " " + t.label.toLowerCase() + " question" + (f.exactCount === 1 ? "" : "s") + " available; the rest are from the nearest difficulty.");
+        noteInfo.push({ kind: "topup", type: t.id, difficulty: difficulty, exact: f.exactCount });
       }
       if (chosen.length < want) notes.push("Only " + chosen.length + " " + t.label.toLowerCase() + " question" + (chosen.length === 1 ? "" : "s") + " available (asked for " + want + ").");
+      if (chosen.length < want) noteInfo.push({ kind: "short", type: t.id, have: chosen.length, want: want });
       // easy -> hard inside a section (stable: shuffled order kept within a level)
       chosen = chosen.map(function (q, i) { return { q: q, i: i }; })
         .sort(function (a, b) {
@@ -142,7 +145,7 @@
     });
 
     sections.forEach(function (s, i) { s.letter = LETTERS.charAt(i); });
-    return { seed: seed, difficulty: difficulty, sections: sections, totalMarks: totalMarks, totalQuestions: number, notes: notes };
+    return { seed: seed, difficulty: difficulty, sections: sections, totalMarks: totalMarks, totalQuestions: number, notes: notes, noteInfo: noteInfo };
   }
 
   // Create the version of a question that is shown (options / right-hand column shuffled)

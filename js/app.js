@@ -2,6 +2,9 @@
 (function () {
   "use strict";
   var G = window.WorksheetGen;
+  var I = window.I18N;
+  var lang = I.DEFAULT_LANG;
+  function T(key, vars) { return I.t(lang, key, vars); }
   var $ = function (id) { return document.getElementById(id); };
   var DEFAULT_COUNTS = { mcq: 5, tf: 4, fill: 4, short: 2, match: 1 };
   var ALL = "all";
@@ -11,6 +14,22 @@
   var pool = [];           // questions for the current grade/topic
   var current = null;      // last generated sheet + settings
   var activeTab = "sheet";
+  var statusState = null;  // {key, vars} so the status line can be re-translated
+  var emptyState = null;   // same for the message in the empty/error box
+
+  // ---------- language (UI only; the printed worksheet and the bank stay in English) ----------
+  function storedLang() { try { return localStorage.getItem(I.STORAGE_KEY); } catch (e) { return null; } }
+  function applyStaticText() {
+    document.documentElement.lang = I.HTML_LANG[lang];
+    document.title = T("page.title");
+    var meta = document.querySelector('meta[name="description"]');
+    if (meta) meta.setAttribute("content", T("page.description"));
+    document.querySelectorAll("[data-i18n]").forEach(function (n) { n.textContent = T(n.getAttribute("data-i18n")); });
+    ["title", "placeholder", "aria-label"].forEach(function (a) {
+      document.querySelectorAll("[data-i18n-" + a + "]").forEach(function (n) { n.setAttribute(a, T(n.getAttribute("data-i18n-" + a))); });
+    });
+    document.querySelectorAll(".lang-btn").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-lang") === lang)); });
+  }
 
   // ---------- tiny DOM helpers (no innerHTML with data, so bank text can never inject markup) ----------
   function el(tag, attrs, kids) {
@@ -78,19 +97,21 @@
   function buildCountRows() {
     var host = $("counts");
     G.TYPES.forEach(function (t) {
-      var input = el("input", { type: "number", id: "n-" + t.id, min: "0", max: "30", step: "1", inputmode: "numeric", value: String(DEFAULT_COUNTS[t.id]), "aria-label": t.label + " – number of questions" });
-      var lab = el("label", { for: "n-" + t.id, class: "name" }, [t.label, el("span", { class: "avail", id: "av-" + t.id })]);
+      var input = el("input", { type: "number", id: "n-" + t.id, min: "0", max: "30", step: "1", inputmode: "numeric", value: String(DEFAULT_COUNTS[t.id]), "aria-label": T("count.aria", { label: T("type." + t.id) }) });
+      var lab = el("label", { for: "n-" + t.id, class: "name" }, [el("span", { id: "nm-" + t.id, text: T("type." + t.id) }), el("span", { class: "avail", id: "av-" + t.id })]);
       host.appendChild(el("div", { class: "count-row" }, [lab, input]));
       input.addEventListener("input", updateTotals);
     });
   }
 
+  // topic names in the selector are translated by id; the printed sheet keeps the bank's English title
+  function uiTopicTitle(t) { var k = "topic." + t.id; var s = T(k); return s === k ? t.title : s; }
   function populateTopics(selected) {
     var sel = $("topic");
     var gi = gradeInfo(radio("grade"));
     sel.textContent = "";
-    sel.appendChild(el("option", { value: ALL, text: "All topics (mixed review)" }));
-    gi.topics.forEach(function (t) { sel.appendChild(el("option", { value: t.id, text: t.title })); });
+    sel.appendChild(el("option", { value: ALL, text: T("topic.all") }));
+    gi.topics.forEach(function (t) { sel.appendChild(el("option", { value: t.id, text: uiTopicTitle(t) })); });
     sel.value = selected && Array.prototype.some.call(sel.options, function (o) { return o.value === selected; }) ? selected : gi.topics[0].id;
   }
 
@@ -102,7 +123,7 @@
     G.TYPES.forEach(function (t) {
       var inp = $("n-" + t.id);
       inp.max = String(av[t.id]);
-      $("av-" + t.id).textContent = av[t.id] + " available" + (radio("difficulty") !== "mixed" ? " (" + av[t.id + ":total"] + " in bank)" : "");
+      $("av-" + t.id).textContent = " " + T("avail", { n: av[t.id], total: radio("difficulty") !== "mixed" ? av[t.id + ":total"] : null });
     });
     updateTotals();
   }
@@ -116,7 +137,7 @@
       var ofType = pool.filter(function (x) { return x.type === t.id; });
       if (ofType.length) { var avg = ofType.reduce(function (s, x) { return s + G.marksFor(x); }, 0) / ofType.length; m += n * avg; }
     });
-    $("total-line").textContent = q ? q + " question" + (q === 1 ? "" : "s") + " · about " + Math.round(m) + " marks" : "Choose at least one question.";
+    $("total-line").textContent = q ? T("total.some", { q: q, m: Math.round(m) }) : T("total.none");
   }
 
   // ---------- rendering ----------
@@ -252,9 +273,34 @@
     $("tab-sheet").setAttribute("aria-selected", String(name === "sheet"));
     $("tab-key").setAttribute("aria-selected", String(name === "key"));
   }
-  function setStatus(msg) { $("status").textContent = msg || ""; }
-  function showError(msg) {
-    var e = $("empty"); e.hidden = false; e.className = "error"; e.textContent = msg;
+  function setStatus(key, vars) { statusState = key ? { key: key, vars: vars } : null; $("status").textContent = key ? T(key, vars) : ""; }
+  function showEmpty(key, vars, cls) {
+    emptyState = { key: key, vars: vars, cls: cls };
+    var e = $("empty"); e.hidden = false; e.className = cls; e.textContent = T(key, vars);
+  }
+  function showError(err) { showEmpty("error.load", { err: err && err.message ? err.message : String(err), isFile: location.protocol === "file:" }, "error"); }
+  function renderNotes() {
+    var notes = $("notes"); notes.textContent = "";
+    var info = current ? current.sheet.noteInfo || [] : [];
+    if (!info.length) { notes.hidden = true; return; }
+    notes.appendChild(el("ul", null, info.map(function (n) {
+      return el("li", { text: T("note." + n.kind, { type: T("type." + n.type).toLowerCase(), diff: n.difficulty ? T("diff." + n.difficulty).toLowerCase() : "", exact: n.exact, have: n.have, want: n.want }) });
+    })));
+    notes.hidden = false;
+  }
+  function refreshLanguage() {
+    applyStaticText();
+    var sel = $("topic");
+    if (manifest) { populateTopics(sel.value); updateAvailability(); }
+    G.TYPES.forEach(function (t) { var n = $("n-" + t.id); n.setAttribute("aria-label", T("count.aria", { label: T("type." + t.id) })); $("nm-" + t.id).textContent = T("type." + t.id); });
+    if (statusState) setStatus(statusState.key, statusState.vars);
+    if (emptyState) showEmpty(emptyState.key, emptyState.vars, emptyState.cls);
+    renderNotes();
+  }
+  function setLang(next) {
+    lang = I.resolveLang(next);
+    try { localStorage.setItem(I.STORAGE_KEY, lang); } catch (e) { /* ignore */ }
+    refreshLanguage();
   }
 
   // ---------- generate ----------
@@ -272,33 +318,23 @@
     return loadPool(s.grade, s.topic).then(function (p) {
       pool = p;
       var sheet = G.buildWorksheet(p, { seed: s.seed, counts: s.counts, difficulty: s.difficulty });
-      var notes = $("notes");
       if (!sheet.sections.length) {
         current = null; showTab("sheet");
-        $("empty").hidden = false; $("empty").className = "empty";
-        $("empty").textContent = "No questions to show. Set at least one question type to 1 or more.";
+        showEmpty("empty.nothing", null, "empty");
         ["btn-print", "btn-print-both", "btn-link"].forEach(function (id) { $("" + id).disabled = true; });
-        notes.hidden = true; setStatus(""); return;
+        renderNotes(); setStatus(null); return;
       }
       current = { sheet: sheet, settings: s };
       renderSheet(sheet, s); renderKey(sheet, s);
-      $("empty").hidden = true;
-      notes.textContent = "";
-      if (sheet.notes.length) {
-        notes.appendChild(el("ul", null, sheet.notes.map(function (n) { return el("li", { text: n }); })));
-        notes.hidden = false;
-      } else notes.hidden = true;
+      $("empty").hidden = true; emptyState = null;
+      renderNotes();
       ["btn-print", "btn-print-both", "btn-link"].forEach(function (id) { $(id).disabled = false; });
       showTab(activeTab);
-      setStatus("Built " + sheet.totalQuestions + " questions (" + sheet.totalMarks + " marks). Seed " + sheet.seed + " rebuilds this worksheet.");
+      setStatus("built", { q: sheet.totalQuestions, m: sheet.totalMarks, seed: sheet.seed });
       writeHash(s);
     }).catch(loadFailed);
   }
-  function loadFailed(err) {
-    var isFile = location.protocol === "file:";
-    showError("Could not load the question bank (" + (err && err.message ? err.message : err) + ")." +
-      (isFile ? " Browsers block loading JSON from a file:// page. Run a tiny local server (for example: python3 -m http.server) and open http://localhost:8000, or use the published site." : ""));
-  }
+  function loadFailed(err) { showError(err); }
 
   // ---------- URL (so a worksheet can be shared / regenerated) ----------
   function writeHash(s) {
@@ -349,13 +385,16 @@
   }
   function copyLink() {
     var url = location.href;
-    var done = function () { setStatus("Link copied. Anyone opening it gets the same worksheet."); };
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done, function () { window.prompt("Copy this link:", url); });
-    else window.prompt("Copy this link:", url);
+    var done = function () { setStatus("link.copied"); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done, function () { window.prompt(T("link.prompt"), url); });
+    else window.prompt(T("link.prompt"), url);
   }
 
   // ---------- wiring ----------
   function init() {
+    lang = I.resolveLang(storedLang());
+    applyStaticText();
+    document.querySelectorAll(".lang-btn").forEach(function (b) { b.addEventListener("click", function () { setLang(b.getAttribute("data-lang")); }); });
     buildCountRows();
     $("seed").value = G.newSeed();
     fetchJSON("data/index.json").then(function (m) {

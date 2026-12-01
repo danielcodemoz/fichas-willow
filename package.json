@@ -4,7 +4,7 @@
   "private": true,
   "description": "Willow International Computing worksheet generator (static site, no build step)",
   "scripts": {
-    "test": "node tests/validate-bank.js && node --test tests/generator.test.js"
+    "test": "node tests/validate-bank.js && node --test tests/generator.test.js tests/i18n.test.js"
   },
   "license": "UNLICENSED"
 }
