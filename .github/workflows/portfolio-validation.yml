@@ -1,0 +1,80 @@
+# Validation only. No deployment, production database or production secret.
+name: Portfolio validation
+on:
+  push:
+    branches: ['codex/portfolio-validation-hold-20261206']
+  pull_request:
+    branches: ['main']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: portfolio-validation-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  validation:
+    name: fichas-willow static validation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      CI: 'true'
+      COMPOSE_PROJECT_NAME: portfolio-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Refuse checkout-local credentials
+        run: |
+          set -euo pipefail
+          for f in .env .env.local .env.production config/config.local.php; do
+            test ! -e "$f" || { echo "Unexpected local configuration: $f"; exit 1; }
+          done
+          # The runner is disposable; no production config or volumes are attached.
+      - name: Run dependency-free JavaScript tests without external network
+        run: |
+          set -euo pipefail
+          sudo unshare --net -- bash -euc '
+            ip link set lo up
+            exec runuser -u "$1" -- env -i PATH="$2" HOME="$3" CI=true APP_ENV=test bash -euc "$4"
+          ' -- "$USER" "$PATH" "$HOME" 'npm test'
+      - name: Validate only static publishable HTML and local assets
+        run: |
+          set -euo pipefail
+          ROOT=.
+          if test -f dist/index.html; then ROOT=dist; fi
+          python3 - "$ROOT" <<'PY'
+          import html.parser, pathlib, sys, urllib.parse
+          root = pathlib.Path(sys.argv[1]).resolve()
+          if not root.is_relative_to(pathlib.Path.cwd().resolve()) or not root.is_dir():
+              raise SystemExit("Invalid static deployment directory")
+          index = root / "index.html"
+          if not index.is_file() or index.stat().st_size < 100:
+              raise SystemExit("Missing or empty index.html")
+          class Page(html.parser.HTMLParser):
+              def __init__(self):
+                  super().__init__(); self.title=False; self.body=False; self.refs=[]
+              def handle_starttag(self, tag, attrs):
+                  a=dict(attrs)
+                  if tag=="title": self.title=True
+                  if tag=="body": self.body=True
+                  if tag=="script" and a.get("src"): self.refs.append(a["src"])
+                  if tag=="link" and "stylesheet" in a.get("rel","").lower() and a.get("href"): self.refs.append(a["href"])
+                  if tag in {"img","source"} and a.get("src"): self.refs.append(a["src"])
+                  if tag=="video" and a.get("poster"): self.refs.append(a["poster"])
+          p=Page(); p.feed(index.read_text(encoding="utf-8"))
+          if not p.title or not p.body: raise SystemExit("HTML lacks title or body")
+          checked=0
+          for ref in p.refs:
+              u=urllib.parse.urlsplit(ref)
+              if u.scheme or u.netloc or not u.path or ref.startswith("//"): continue
+              clean=urllib.parse.unquote(u.path).lstrip("/")
+              if clean.split("/",1)[0] in {"download","downloads"}: continue  # server-preserved public files
+              path=(root/clean).resolve()
+              if not path.is_relative_to(root): raise SystemExit("Local asset escapes static root")
+              if not path.is_file() or not path.stat().st_size: raise SystemExit("Missing local asset: "+clean)
+              checked+=1
+          print(f"Static entrypoint and {checked} local asset references validated")
+          PY
